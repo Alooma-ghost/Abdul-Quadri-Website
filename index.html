@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dosunmu Abdulqadri - Football Player</title>
+    <link rel="icon" href="images/quadri.jpeg">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header & Navigation -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <i class="fas fa-futbol"></i>
+                <h1>Dosunmu <span>Abdulqadri</span></h1>
+            </div>
+            
+            <div class="mobile-menu" id="mobileMenu">
+                <i class="fas fa-bars"></i>
+            </div>
+            
+            <nav id="mainNav">
+                <ul>
+                    <li><a href="#home" class="nav-link active"><i class="fas fa-home"></i> Home</a></li>
+                    <li><a href="#gallery" class="nav-link"><i class="fas fa-images"></i> Gallery</a></li>
+                    <li><a href="#videos" class="nav-link"><i class="fas fa-play-circle"></i> Videos</a></li>
+                    <li><a href="#socials" class="nav-link"><i class="fas fa-share-alt"></i> Socials</a></li>
+                    <li><a href="admin.html" class="nav-link admin-link"><i class="fas fa-lock"></i> Admin</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Modal for viewing images/videos -->
+    <div id="mediaModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <div class="modal-body">
+                <img id="modalImage" src="" alt="Full size image">
+                <div id="modalVideo"></div>
+                <div class="modal-info">
+                    <h3 id="modalTitle"></h3>
+                    <p id="modalDescription"></p>
+                    <div class="modal-meta">
+                        <span id="modalDate"></span>
+                        <span id="modalType"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-nav">
+                <button id="modalPrev" class="modal-nav-btn"><i class="fas fa-chevron-left"></i></button>
+                <button id="modalNext" class="modal-nav-btn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Home Page -->
+        <section id="home" class="page active">
+            <div class="hero">
+                <div class="hero-content">
+                    <h2>Dosunmu Abdulqadri</h2>
+                    <p class="subtitle">Professional Football Player from Ilorin, Nigeria</p>
+                    <p>Currently playing for Telu FC Iwo, Osun State in the Amateur 1 League and Federation Cup of Nigeria</p>
+                    
+                    <div class="player-stats">
+                        <div class="stat-card">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Hometown</h3>
+                            <p>Ilorin, Kwara State</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <i class="fas fa-users"></i>
+                            <h3>Current Club</h3>
+                            <p>Telu FC Iwo, Osun State</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <i class="fas fa-trophy"></i>
+                            <h3>Competitions</h3>
+                            <p>Amateur 1 League & Federation Cup</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <i class="fas fa-futbol"></i>
+                            <h3>Position</h3>
+                            <p>Forward / Winger</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-image">
+                    <div class="image-placeholder" id="profileImage">
+                        <i class="fas fa-user"></i>
+                        <p>Profile Picture</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="about-section">
+                <h2 class="section-title">About Me</h2>
+                <div class="about-content">
+                    <p>I'm Dosunmu Abdulqadri, a passionate football player from Ilorin, Kwara State, Nigeria. Football has been my passion since childhood, and I've dedicated my life to mastering the beautiful game.</p>
+                    <p>Currently, I play for Telu FC Iwo in Osun State, competing in the Nigerian Amateur 1 League and the prestigious Federation Cup of Nigeria. My journey in football has taught me discipline, teamwork, and perseverance.</p>
+                    <p>I aspire to reach the highest levels of professional football and represent Nigeria on the international stage. This website showcases my journey, highlights, and connects me with fans and scouts worldwide.</p>
+                </div>
+            </div>
+            
+            <div class="recent-posts">
+                <h2 class="section-title">Recent Updates</h2>
+                <div class="posts-container" id="homePosts">
+                    <!-- Posts will be loaded here via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Gallery Page -->
+        <section id="gallery" class="page">
+            <h2 class="section-title">Photo Gallery</h2>
+            <p class="section-subtitle">A collection of moments from my football journey, matches, and training sessions.</p>
+            
+            <div class="gallery-filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="match">Match Photos</button>
+                <button class="filter-btn" data-filter="training">Training</button>
+                <button class="filter-btn" data-filter="personal">Personal</button>
+                <button class="filter-btn" data-filter="highlight">Highlights</button>
+            </div>
+            
+            <div class="gallery-container" id="galleryContainer">
+                <!-- Gallery items will be loaded here via JavaScript -->
+            </div>
+        </section>
+
+        <!-- Videos Page -->
+        <section id="videos" class="page">
+            <h2 class="section-title">My Videos & Reels</h2>
+            <p class="section-subtitle">Football highlights, reels, and match compilations.</p>
+            
+            <div class="videos-container" id="videosContainer">
+                <!-- Videos will be loaded here via JavaScript -->
+            </div>
+        </section>
+
+        <!-- Socials Page -->
+        <section id="socials" class="page">
+            <h2 class="section-title">Connect With Me</h2>
+            <p class="section-subtitle">Follow me on social media to stay updated with my football journey.</p>
+            
+            <div class="socials-container">
+                <div class="social-card instagram">
+                    <div class="social-icon">
+                        <i class="fab fa-instagram"></i>
+                    </div>
+                    <h3>Instagram</h3>
+                    <p>Follow for daily updates, behind-the-scenes, and matchday stories.</p>
+                    <a href="https://www.instagram.com/dosunmu_21?igsh=MWJzNTF6cGNzYzlkNA%3D%3D&utm_source=qr" class="social-link" target="_blank">Follow @Dosunmu_21</a>
+                </div>
+                
+                <div class="social-card facebook">
+                    <div class="social-icon">
+                        <i class="fab fa-facebook"></i>
+                    </div>
+                    <h3>Facebook</h3>
+                    <p>Connect with me on Facebook for live match updates and fan interactions.</p>
+                    <a href="https://www.facebook.com/share/17wApQj9VR/?mibextid=wwXIfr" class="social-link" target="_blank">Follow on Facebook</a>
+                </div>
+                
+                <div class="social-card twitter">
+                    <div class="social-icon">
+                        <i class="fab fa-tiktok"></i>
+                    </div>
+                    <h3>TikTok</h3>
+                    <p>Join the conversation about Nigerian football and my career updates.</p>
+                    <a href="www.tiktok.com/@ishola204" class="social-link" target="_blank">Follow @ishola204</a>
+                </div>
+                
+                <div class="social-card youtube">
+                    <div class="social-icon">
+                        <i class="fab fa-youtube"></i>
+                    </div>
+                    <h3>YouTube</h3>
+                    <p>Subscribe for full match highlights, skills compilations, and vlogs.</p>
+                    <a href="https://www.youtube.com/@DosunmuAbdulquadir" class="social-link" target="_blank">Subscribe to Channel</a>
+                </div>
+                
+                <div class="social-card whatsapp">
+                    <div class="social-icon">
+                        <i class="fab fa-whatsapp"></i>
+                    </div>
+                    <h3>WhatsApp Updates</h3>
+                    <p>Join my broadcast list for exclusive updates.</p>
+                    <a href="#" class="social-link" target="_blank">Join Broadcast List</a>
+                </div>
+            </div>
+            
+            <div class="contact-info">
+                <h3>For Scouts & Club Inquiries</h3>
+                <p>Professional inquiries can be sent to: <strong>contact abdulquadiraremu28@gmail.com</strong></p>
+                <p>Or call: <strong>+234 7085691340</strong> (Agent: Mr. Alamu Taoheed)</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-section">
+                <h3>Dosunmu Abdulqadri</h3>
+                <p>Professional Football Player from Ilorin, Nigeria. Currently playing for Telu FC Iwo.</p>
+            </div>
+            
+            <div class="footer-section">
+                <h3>Quick Links</h3>
+                <ul class="footer-links">
+                    <li><a href="#home" class="nav-link">Home</a></li>
+                    <li><a href="#gallery" class="nav-link">Gallery</a></li>
+                    <li><a href="#videos" class="nav-link">Videos</a></li>
+                    <li><a href="#socials" class="nav-link">Social Media</a></li>
+                    <li><a href="admin.html" class="nav-link admin-link">Admin Panel</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-section">
+                <h3>Contact Info</h3>
+                <ul class="footer-links">
+                    <li><i class="fas fa-map-marker-alt"></i> Ilorin, Kwara State, Nigeria</li>
+                    <li><i class="fas fa-users"></i> Telu FC Iwo, Osun State</li>
+                    <li><i class="fas fa-envelope"></i> contact abdulquadiraremu28@gmail.com</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="container copyright">
+            <p>&copy; 2024 Dosunmu Abdulqadri. All rights reserved. | Designed for Football Career</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
