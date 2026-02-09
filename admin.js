@@ -5,6 +5,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Check if user is already logged in
     checkLoginStatus();
+    
+    // Fix iOS 100vh issue
+    fixVH();
 });
 
 // Admin State
@@ -29,6 +32,20 @@ const AdminState = {
     pendingAction: null,
     isUploading: false
 };
+
+// Fix for iOS 100vh issue
+function fixVH() {
+    function setVH() {
+        let vh = window.innerHeight * 0.01;
+        document.documentElement.style.setProperty('--vh', `${vh}px`);
+    }
+    
+    setVH();
+    window.addEventListener('resize', setVH);
+    window.addEventListener('orientationchange', function() {
+        setTimeout(setVH, 100);
+    });
+}
 
 // Initialize admin application
 function initAdminApp() {
@@ -65,31 +82,7 @@ function initAdminApp() {
 
 // Setup mobile-specific features
 function setupMobileFeatures() {
-    // Fix for iOS 100vh issue
-    function setVH() {
-        let vh = window.innerHeight * 0.01;
-        document.documentElement.style.setProperty('--vh', `${vh}px`);
-    }
-    
-    setVH();
-    window.addEventListener('resize', setVH);
-    window.addEventListener('orientationchange', setVH);
-    
-    // Prevent pull-to-refresh in admin panel
-    let lastTouchY = 0;
-    const touchStartHandler = (e) => {
-        if (e.touches.length !== 1) return;
-        lastTouchY = e.touches[0].clientY;
-        
-        // If the user is at the top of the page, disable pull-to-refresh
-        if (window.scrollY === 0) {
-            e.preventDefault();
-        }
-    };
-    
-    document.addEventListener('touchstart', touchStartHandler, { passive: false });
-    
-    // Better touch feedback for buttons
+    // Better touch feedback
     document.querySelectorAll('button, .btn, .admin-nav-link, .action-btn').forEach(btn => {
         btn.addEventListener('touchstart', function() {
             this.classList.add('btn-touch');
@@ -99,6 +92,19 @@ function setupMobileFeatures() {
             this.classList.remove('btn-touch');
         }, { passive: true });
     });
+    
+    // Prevent pull-to-refresh
+    let lastTouchY = 0;
+    const touchStartHandler = (e) => {
+        if (e.touches.length !== 1) return;
+        lastTouchY = e.touches[0].clientY;
+        
+        if (window.scrollY === 0) {
+            e.preventDefault();
+        }
+    };
+    
+    document.addEventListener('touchstart', touchStartHandler, { passive: false });
 }
 
 // Check login status
@@ -193,8 +199,23 @@ function showAdminDashboard() {
     if (postDateInput) {
         const today = new Date().toISOString().split('T')[0];
         postDateInput.value = today;
-        postDateInput.min = today; // Can't select past dates
     }
+    
+    // Update navigation for mobile
+    updateNavForMobile();
+}
+
+// Update navigation for mobile
+function updateNavForMobile() {
+    const navLinks = document.querySelectorAll('.admin-nav-link');
+    const isMobile = window.innerWidth < 768;
+    
+    navLinks.forEach(link => {
+        const span = link.querySelector('span');
+        if (span) {
+            span.style.display = isMobile ? 'none' : 'inline';
+        }
+    });
 }
 
 // Setup logout
@@ -270,19 +291,8 @@ function setupAdminNavigation() {
         });
     }
     
-    // Handle window resize to show/hide text in nav links
-    function handleNavText() {
-        const isMobile = window.innerWidth <= 768;
-        navLinks.forEach(link => {
-            const span = link.querySelector('span');
-            if (span) {
-                span.style.display = isMobile ? 'none' : 'inline';
-            }
-        });
-    }
-    
-    handleNavText();
-    window.addEventListener('resize', handleNavText);
+    // Handle window resize
+    window.addEventListener('resize', updateNavForMobile);
 }
 
 // Switch admin section
@@ -320,7 +330,10 @@ function switchAdminSection(sectionId) {
         }
         
         // Scroll to top of section
-        targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.scrollTo({
+            top: targetSection.offsetTop - 100,
+            behavior: 'smooth'
+        });
     }
 }
 
@@ -452,7 +465,7 @@ function handleAdminFileUpload(file) {
         return;
     }
     
-    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+    if (file.size > 10 * 1024 * 1024) {
         showToast('File Too Large', 'File size must be less than 10MB', 'error');
         return;
     }
@@ -470,7 +483,7 @@ function handleAdminFileUpload(file) {
         progressText.textContent = '0%';
     }
     
-    // Simulate progress for better UX (actual file reading is fast)
+    // Simulate progress
     let progress = 0;
     const progressInterval = setInterval(() => {
         progress += 5;
@@ -542,7 +555,7 @@ function handleAdminFileUpload(file) {
             type: isImage ? 'image' : 'video',
             data: e.target.result,
             size: file.size,
-            file: file // Store original file object for potential re-upload
+            file: file
         });
         
         // Hide URL input
@@ -605,7 +618,6 @@ function handleMultipleAdminUpload(files, type) {
     let uploadedCount = 0;
     const totalFiles = validFiles.length;
     
-    // Show batch upload progress
     showToast('Batch Upload', `Uploading ${totalFiles} ${type === 'gallery' ? 'image(s)' : 'video(s)'}...`, 'info');
     
     validFiles.forEach((file, index) => {
@@ -615,7 +627,7 @@ function handleMultipleAdminUpload(files, type) {
             const item = {
                 id: Date.now() + index,
                 type: type === 'gallery' ? 'photo' : 'video',
-                title: file.name.replace(/\.[^/.]+$/, ""), // Remove extension
+                title: file.name.replace(/\.[^/.]+$/, ""),
                 description: `Uploaded ${new Date().toLocaleDateString()}`,
                 mediaUrl: e.target.result,
                 tags: type === 'gallery' ? 'personal' : 'highlight',
@@ -661,7 +673,6 @@ function handleMultipleAdminUpload(files, type) {
             }
         };
         
-        // Add small delay between files to prevent overwhelming the browser
         setTimeout(() => {
             reader.readAsDataURL(file);
         }, index * 100);
@@ -675,17 +686,15 @@ function handleProfileImageUpload(file) {
         return;
     }
     
-    if (file.size > 5 * 1024 * 1024) { // 5MB limit for profile
+    if (file.size > 5 * 1024 * 1024) {
         showToast('File Too Large', 'Profile image must be less than 5MB', 'error');
         return;
     }
     
     const reader = new FileReader();
     reader.onload = function(e) {
-        // Save to localStorage
         localStorage.setItem('dosunmu_profile', e.target.result);
         
-        // Update preview
         const preview = document.getElementById('profileImagePreview');
         if (preview) {
             preview.innerHTML = `
@@ -710,13 +719,10 @@ function removeAdminPreviewItem(button) {
     
     const fileName = previewItem.dataset.fileName;
     
-    // Remove from uploaded files
     AdminState.uploadedFiles = AdminState.uploadedFiles.filter(file => file.name !== fileName);
     
-    // Remove from DOM
     previewItem.remove();
     
-    // Show URL input if no files uploaded
     if (AdminState.uploadedFiles.length === 0) {
         const urlInputGroup = document.getElementById('adminUrlInputGroup');
         if (urlInputGroup) {
@@ -724,7 +730,6 @@ function removeAdminPreviewItem(button) {
         }
     }
     
-    // Clear file input
     const fileInput = document.getElementById('adminFileUpload');
     if (fileInput) {
         fileInput.value = '';
@@ -787,12 +792,10 @@ function setupAdminForms() {
                 return;
             }
             
-            // Check if we have uploaded files or URL for media posts
             let finalMediaUrl = mediaUrl;
             
             if (postType !== 'update') {
                 if (AdminState.uploadedFiles.length > 0) {
-                    // Use the first uploaded file
                     finalMediaUrl = AdminState.uploadedFiles[0].data;
                 } else if (!mediaUrl && postType !== 'update') {
                     showToast('Validation Error', 'Please upload a file or enter a URL for media posts', 'error');
@@ -856,7 +859,6 @@ function setupAdminForms() {
                 localStorage.setItem('dosunmu_videos', JSON.stringify(AdminState.videos));
             }
             
-            // Show success message
             showToast('Success', `Post "${title}" created successfully!`, 'success');
             
             // Reset form
@@ -873,20 +875,16 @@ function setupAdminForms() {
                 postDateInput.value = today;
             }
             
-            // Clear preview
             const previewContent = document.getElementById('adminPreviewContent');
             if (previewContent) {
                 previewContent.innerHTML = '<p>Your post preview will appear here</p>';
             }
             
-            // Clear file input
             const fileInput = document.getElementById('adminFileUpload');
             if (fileInput) fileInput.value = '';
             
-            // Reload posts table
             loadPostsTable();
             
-            // Switch to manage posts section
             const navLinks = document.querySelectorAll('.admin-nav-link');
             navLinks.forEach(l => l.classList.remove('active'));
             const managePostsLink = document.querySelector('.admin-nav-link[data-section="manage-posts"]');
@@ -900,7 +898,6 @@ function setupAdminForms() {
         const adminPreviewBtn = document.getElementById('adminPreviewBtn');
         if (adminPreviewBtn) {
             adminPreviewBtn.addEventListener('click', function() {
-                // Get form values
                 const postType = document.getElementById('adminPostType').value;
                 const title = document.getElementById('adminPostTitle').value || 'Sample Title';
                 const description = document.getElementById('adminPostDescription').value || 'Sample description...';
@@ -908,14 +905,12 @@ function setupAdminForms() {
                 const tags = document.getElementById('adminPostTags').value;
                 const date = document.getElementById('adminPostDate').value || new Date().toISOString().split('T')[0];
                 
-                // Check for uploaded files
                 let previewMedia = mediaUrl;
                 
                 if (AdminState.uploadedFiles.length > 0 && postType !== 'update') {
                     previewMedia = AdminState.uploadedFiles[0].data;
                 }
                 
-                // Generate preview
                 const previewHTML = generateMediaPreview({
                     type: postType,
                     title: title,
@@ -925,7 +920,6 @@ function setupAdminForms() {
                     date: date
                 });
                 
-                // Display preview
                 const previewContent = document.getElementById('adminPreviewContent');
                 if (previewContent) {
                     previewContent.innerHTML = previewHTML;
@@ -947,7 +941,6 @@ function setupAdminForms() {
                 postDateInput.value = today;
             }
             
-            // Clear file input
             const fileInput = document.getElementById('adminFileUpload');
             if (fileInput) fileInput.value = '';
         });
@@ -959,7 +952,6 @@ function setupAdminForms() {
         profileInfoForm.addEventListener('submit', function(e) {
             e.preventDefault();
             
-            // Save profile info
             const profileData = {
                 name: document.getElementById('playerName').value.trim(),
                 hometown: document.getElementById('playerHometown').value.trim(),
@@ -969,7 +961,6 @@ function setupAdminForms() {
                 bio: document.getElementById('playerBio').value.trim()
             };
             
-            // Validate
             const requiredFields = ['name', 'hometown', 'club', 'position', 'competitions', 'bio'];
             for (const field of requiredFields) {
                 if (!profileData[field]) {
@@ -987,13 +978,11 @@ function setupAdminForms() {
     // Admin settings form
     const adminSettingsForm = document.getElementById('adminSettingsForm');
     if (adminSettingsForm) {
-        // Load current credentials
         const adminUsername = document.getElementById('adminUsername');
         if (adminUsername) {
             adminUsername.value = AdminState.adminCredentials.username;
         }
         
-        // Form submission
         adminSettingsForm.addEventListener('submit', function(e) {
             e.preventDefault();
             
@@ -1018,18 +1007,15 @@ function setupAdminForms() {
                 return;
             }
             
-            // Update credentials
             AdminState.adminCredentials = {
                 username: username,
                 password: password
             };
             
-            // Save to localStorage
             localStorage.setItem('admin_credentials', JSON.stringify(AdminState.adminCredentials));
             
             showToast('Success', 'Admin credentials updated', 'success');
             
-            // Clear password fields
             document.getElementById('adminPassword').value = '';
             document.getElementById('confirmPassword').value = '';
         });
@@ -1038,7 +1024,6 @@ function setupAdminForms() {
 
 // Setup quick actions
 function setupQuickActions() {
-    // Add YouTube video modal
     const addYoutubeVideoBtn = document.getElementById('addYoutubeVideoBtn');
     if (addYoutubeVideoBtn) {
         addYoutubeVideoBtn.addEventListener('click', showAddYouTubeModal);
@@ -1054,7 +1039,7 @@ function setupTableSearch() {
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => {
                 loadPostsTable();
-            }, 300); // Debounce search
+            }, 300);
         });
     }
     
@@ -1078,7 +1063,6 @@ function setupAdminModal() {
     const cancelBtn = document.getElementById('modalCancelBtn');
     const confirmBtn = document.getElementById('modalConfirmBtn');
     
-    // Close modal
     const closeModal = () => {
         modal.style.display = 'none';
         document.body.classList.remove('modal-open');
@@ -1088,7 +1072,6 @@ function setupAdminModal() {
     closeBtn.addEventListener('click', closeModal);
     cancelBtn.addEventListener('click', closeModal);
     
-    // Confirm action
     confirmBtn.addEventListener('click', function() {
         if (AdminState.pendingAction && typeof AdminState.pendingAction === 'function') {
             AdminState.pendingAction();
@@ -1096,14 +1079,12 @@ function setupAdminModal() {
         closeModal();
     });
     
-    // Close when clicking outside
     modal.addEventListener('click', function(e) {
         if (e.target === modal) {
             closeModal();
         }
     });
     
-    // Close with ESC key
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape' && modal.style.display === 'block') {
             closeModal();
@@ -1174,7 +1155,6 @@ function setupToast() {
         toast.classList.remove('show');
     });
     
-    // Auto-hide after 5 seconds
     toast.addEventListener('animationend', function() {
         if (toast.classList.contains('show')) {
             setTimeout(() => {
@@ -1193,11 +1173,9 @@ function showToast(title, message, type = 'info') {
     const titleEl = toast.querySelector('.toast-title');
     const textEl = toast.querySelector('.toast-text');
     
-    // Set content
     titleEl.textContent = title;
     textEl.textContent = message;
     
-    // Set icon based on type
     let iconClass = '';
     switch(type) {
         case 'success':
@@ -1220,19 +1198,16 @@ function showToast(title, message, type = 'info') {
 // Load admin data
 function loadAdminData() {
     try {
-        // Load posts
         const savedPosts = localStorage.getItem('dosunmu_posts');
         if (savedPosts) {
             AdminState.posts = JSON.parse(savedPosts) || [];
         }
         
-        // Load gallery
         const savedGallery = localStorage.getItem('dosunmu_gallery');
         if (savedGallery) {
             AdminState.gallery = JSON.parse(savedGallery) || [];
         }
         
-        // Load videos
         const savedVideos = localStorage.getItem('dosunmu_videos');
         if (savedVideos) {
             AdminState.videos = JSON.parse(savedVideos) || [];
@@ -1241,12 +1216,10 @@ function loadAdminData() {
         console.error('Error loading admin data:', error);
         showToast('Data Error', 'Could not load saved data', 'error');
         
-        // Initialize empty arrays if data is corrupted
         AdminState.posts = [];
         AdminState.gallery = [];
         AdminState.videos = [];
         
-        // Save empty arrays to fix corrupted data
         localStorage.setItem('dosunmu_posts', JSON.stringify([]));
         localStorage.setItem('dosunmu_gallery', JSON.stringify([]));
         localStorage.setItem('dosunmu_videos', JSON.stringify([]));
@@ -1255,25 +1228,21 @@ function loadAdminData() {
 
 // Load dashboard stats
 function loadDashboardStats() {
-    // Total posts
     const totalPosts = document.getElementById('totalPosts');
     if (totalPosts) {
         totalPosts.textContent = AdminState.posts.length;
     }
     
-    // Total gallery items
     const totalGallery = document.getElementById('totalGallery');
     if (totalGallery) {
         totalGallery.textContent = AdminState.gallery.length;
     }
     
-    // Total videos
     const totalVideos = document.getElementById('totalVideos');
     if (totalVideos) {
         totalVideos.textContent = AdminState.videos.length;
     }
     
-    // Published count
     const publishedCount = document.getElementById('publishedCount');
     if (publishedCount) {
         const publishedPosts = AdminState.posts.filter(p => p.published).length;
@@ -1288,21 +1257,18 @@ function loadRecentActivity() {
     const activityList = document.getElementById('activityList');
     if (!activityList) return;
     
-    // Combine all items
     const allItems = [
         ...AdminState.posts.map(p => ({ ...p, itemType: 'post' })),
         ...AdminState.gallery.map(g => ({ ...g, itemType: 'gallery' })),
         ...AdminState.videos.map(v => ({ ...v, itemType: 'video' }))
     ];
     
-    // Sort by creation date (newest first)
     allItems.sort((a, b) => {
         const dateA = a.createdAt || a.date;
         const dateB = b.createdAt || b.date;
         return new Date(dateB) - new Date(dateA);
     });
     
-    // Get latest 5
     const recentItems = allItems.slice(0, 5);
     
     let activityHTML = '';
@@ -1335,7 +1301,7 @@ function loadRecentActivity() {
                         <i class="${icon}"></i>
                     </div>
                     <div class="activity-details">
-                        <h4>${item.title}</h4>
+                        <h4>${item.title || 'Untitled'}</h4>
                         <p>${action} • ${formatDate(item.date)}</p>
                     </div>
                 </div>
@@ -1354,7 +1320,6 @@ function loadPostsTable() {
     const searchTerm = document.getElementById('postSearch')?.value.toLowerCase() || '';
     const filter = document.getElementById('postFilter')?.value || 'all';
     
-    // Filter posts
     let filteredPosts = AdminState.posts;
     
     if (searchTerm) {
@@ -1375,14 +1340,12 @@ function loadPostsTable() {
         }
     }
     
-    // Calculate pagination
     const totalPages = Math.ceil(filteredPosts.length / AdminState.itemsPerPage);
     const currentPage = AdminState.currentPage.posts;
     const startIndex = (currentPage - 1) * AdminState.itemsPerPage;
     const endIndex = startIndex + AdminState.itemsPerPage;
     const pagePosts = filteredPosts.slice(startIndex, endIndex);
     
-    // Generate table rows
     let tableHTML = '';
     
     if (pagePosts.length === 0) {
@@ -1423,7 +1386,6 @@ function loadPostsTable() {
     
     tableBody.innerHTML = tableHTML;
     
-    // Update pagination
     updatePagination('posts', totalPages);
 }
 
@@ -1434,21 +1396,18 @@ function loadGalleryManage() {
     
     const filter = document.getElementById('galleryFilter')?.value || 'all';
     
-    // Filter gallery items
     let filteredGallery = AdminState.gallery;
     
     if (filter !== 'all') {
         filteredGallery = filteredGallery.filter(item => item.tags === filter);
     }
     
-    // Calculate pagination
     const totalPages = Math.ceil(filteredGallery.length / AdminState.itemsPerPage);
     const currentPage = AdminState.currentPage.gallery;
     const startIndex = (currentPage - 1) * AdminState.itemsPerPage;
     const endIndex = startIndex + AdminState.itemsPerPage;
     const pageItems = filteredGallery.slice(startIndex, endIndex);
     
-    // Generate gallery items
     let galleryHTML = '';
     
     if (pageItems.length === 0) {
@@ -1487,7 +1446,6 @@ function loadGalleryManage() {
     
     container.innerHTML = galleryHTML;
     
-    // Update pagination
     updatePagination('gallery', totalPages);
 }
 
@@ -1496,14 +1454,12 @@ function loadVideosManage() {
     const container = document.getElementById('videosManageContainer');
     if (!container) return;
     
-    // Calculate pagination
     const totalPages = Math.ceil(AdminState.videos.length / AdminState.itemsPerPage);
     const currentPage = AdminState.currentPage.videos;
     const startIndex = (currentPage - 1) * AdminState.itemsPerPage;
     const endIndex = startIndex + AdminState.itemsPerPage;
     const pageItems = AdminState.videos.slice(startIndex, endIndex);
     
-    // Generate video items
     let videosHTML = '';
     
     if (pageItems.length === 0) {
@@ -1555,13 +1511,11 @@ function loadVideosManage() {
     
     container.innerHTML = videosHTML;
     
-    // Update pagination
     updatePagination('videos', totalPages);
 }
 
 // Load profile settings
 function loadProfileSettings() {
-    // Load saved profile info
     const savedProfile = localStorage.getItem('dosunmu_profile_info');
     if (savedProfile) {
         try {
@@ -1578,7 +1532,6 @@ function loadProfileSettings() {
         }
     }
     
-    // Load profile image
     const savedProfileImage = localStorage.getItem('dosunmu_profile');
     const profileImagePreview = document.getElementById('profileImagePreview');
     if (savedProfileImage && profileImagePreview) {
@@ -1600,7 +1553,6 @@ function updatePagination(type, totalPages) {
     const currentPage = AdminState.currentPage[type];
     let paginationHTML = '';
     
-    // Previous button
     if (currentPage > 1) {
         paginationHTML += `
             <button class="pagination-btn" onclick="changePage('${type}', ${currentPage - 1})" aria-label="Previous page">
@@ -1609,17 +1561,14 @@ function updatePagination(type, totalPages) {
         `;
     }
     
-    // Page numbers
     const maxVisiblePages = 5;
     let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
     let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
     
-    // Adjust start page if we're near the end
     if (endPage - startPage + 1 < maxVisiblePages) {
         startPage = Math.max(1, endPage - maxVisiblePages + 1);
     }
     
-    // First page
     if (startPage > 1) {
         paginationHTML += `
             <button class="pagination-btn" onclick="changePage('${type}', 1)">1</button>
@@ -1627,7 +1576,6 @@ function updatePagination(type, totalPages) {
         `;
     }
     
-    // Page numbers
     for (let i = startPage; i <= endPage; i++) {
         paginationHTML += `
             <button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="changePage('${type}', ${i})">
@@ -1636,7 +1584,6 @@ function updatePagination(type, totalPages) {
         `;
     }
     
-    // Last page
     if (endPage < totalPages) {
         paginationHTML += `
             ${endPage < totalPages - 1 ? '<span class="pagination-dots">...</span>' : ''}
@@ -1644,7 +1591,6 @@ function updatePagination(type, totalPages) {
         `;
     }
     
-    // Next button
     if (currentPage < totalPages) {
         paginationHTML += `
             <button class="pagination-btn" onclick="changePage('${type}', ${currentPage + 1})" aria-label="Next page">
@@ -1671,12 +1617,6 @@ function changePage(type, page) {
             loadVideosManage();
             break;
     }
-    
-    // Scroll to top of section
-    const section = document.getElementById(`manage-${type}`);
-    if (section) {
-        section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
 }
 
 // Post management functions
@@ -1687,7 +1627,6 @@ function editPost(id) {
         return;
     }
     
-    // Switch to create post section
     const navLinks = document.querySelectorAll('.admin-nav-link');
     navLinks.forEach(l => l.classList.remove('active'));
     const createPostLink = document.querySelector('.admin-nav-link[data-section="create-post"]');
@@ -1696,7 +1635,6 @@ function editPost(id) {
         switchAdminSection('create-post');
     }
     
-    // Fill form
     document.getElementById('adminPostType').value = post.type || 'photo';
     document.getElementById('adminPostTitle').value = post.title || '';
     document.getElementById('adminPostDescription').value = post.description || '';
@@ -1705,7 +1643,6 @@ function editPost(id) {
     document.getElementById('adminPostDate').value = post.date || new Date().toISOString().split('T')[0];
     document.getElementById('adminPostStatus').value = post.published ? 'published' : 'draft';
     
-    // Handle uploaded files
     if (post.isUploaded && post.mediaUrl) {
         AdminState.uploadedFiles = [{
             name: 'uploaded-file',
@@ -1763,7 +1700,6 @@ function togglePostStatus(id) {
     AdminState.posts[postIndex].published = !AdminState.posts[postIndex].published;
     localStorage.setItem('dosunmu_posts', JSON.stringify(AdminState.posts));
     
-    // Also update in gallery/videos if applicable
     if (AdminState.posts[postIndex].type === 'photo') {
         const galleryIndex = AdminState.gallery.findIndex(g => g.id === id);
         if (galleryIndex !== -1) {
@@ -1789,7 +1725,6 @@ function deletePost(id) {
         AdminState.posts = AdminState.posts.filter(p => p.id !== id);
         localStorage.setItem('dosunmu_posts', JSON.stringify(AdminState.posts));
         
-        // Also delete from gallery/videos if applicable
         AdminState.gallery = AdminState.gallery.filter(g => g.id !== id);
         localStorage.setItem('dosunmu_gallery', JSON.stringify(AdminState.gallery));
         
@@ -1901,7 +1836,6 @@ function generateMediaPreview(item) {
 function extractYouTubeId(url) {
     if (!url) return null;
     
-    // Handle various YouTube URL formats
     const patterns = [
         /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/watch\?.*v=)([^#&?]{11})/,
         /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]{11}).*/
@@ -1956,42 +1890,3 @@ window.deleteGalleryItem = deleteGalleryItem;
 window.toggleVideoStatus = toggleVideoStatus;
 window.deleteVideo = deleteVideo;
 window.changePage = changePage;
-
-// Add CSS for empty states
-const emptyStateCSS = `
-    .empty-activity,
-    .empty-table,
-    .empty-gallery,
-    .empty-videos {
-        text-align: center;
-        padding: 2rem;
-        color: #666;
-    }
-    
-    .empty-activity i,
-    .empty-table i,
-    .empty-gallery i,
-    .empty-videos i {
-        font-size: 2rem;
-        color: var(--gray-color);
-        margin-bottom: 1rem;
-        display: block;
-    }
-    
-    .empty-table {
-        grid-column: 1 / -1;
-    }
-    
-    .empty-table td {
-        padding: 3rem !important;
-    }
-    
-    .pagination-dots {
-        padding: 10px 5px;
-        color: #666;
-    }
-`;
-
-const style = document.createElement('style');
-style.textContent = emptyStateCSS;
-document.head.appendChild(style);

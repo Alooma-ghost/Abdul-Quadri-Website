@@ -27,24 +27,37 @@ function initApp() {
     if (mobileMenuBtn) {
         mobileMenuBtn.addEventListener('click', function(e) {
             e.stopPropagation();
+            e.preventDefault();
             mainNav.classList.toggle('active');
-            mobileMenuBtn.setAttribute('aria-expanded', mainNav.classList.contains('active'));
+            this.classList.toggle('active');
+            const isExpanded = mainNav.classList.contains('active');
+            this.setAttribute('aria-expanded', isExpanded);
+            
+            // Prevent body scrolling when menu is open
+            if (isExpanded) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = '';
+            }
         });
         
         // Close menu when clicking outside
         document.addEventListener('click', function(event) {
             if (!event.target.closest('nav') && !event.target.closest('.mobile-menu')) {
-                mainNav.classList.remove('active');
-                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                closeMobileMenu();
             }
         });
         
         // Close menu on escape key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
-                mainNav.classList.remove('active');
-                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                closeMobileMenu();
             }
+        });
+        
+        // Close menu when clicking a nav link
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', closeMobileMenu);
         });
     }
     
@@ -62,6 +75,46 @@ function initApp() {
     
     // Add touch event listeners for better mobile
     setupTouchEvents();
+    
+    // Handle window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Fix for iOS 100vh issue
+    fixVH();
+}
+
+function closeMobileMenu() {
+    const mobileMenuBtn = document.getElementById('mobileMenu');
+    const mainNav = document.getElementById('mainNav');
+    
+    if (mainNav) {
+        mainNav.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    if (mobileMenuBtn) {
+        mobileMenuBtn.classList.remove('active');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function handleResize() {
+    // Close mobile menu on desktop
+    if (window.innerWidth >= 768) {
+        closeMobileMenu();
+    }
+}
+
+// Fix for iOS 100vh issue
+function fixVH() {
+    function setVH() {
+        let vh = window.innerHeight * 0.01;
+        document.documentElement.style.setProperty('--vh', `${vh}px`);
+    }
+    
+    setVH();
+    window.addEventListener('resize', setVH);
+    window.addEventListener('orientationchange', setVH);
 }
 
 // Setup touch events for better mobile experience
@@ -74,7 +127,9 @@ function setupTouchEvents() {
             this.classList.add('active-touch');
             
             // Prevent context menu on long press
-            e.preventDefault();
+            if (e.cancelable) {
+                e.preventDefault();
+            }
         }, { passive: false });
         
         button.addEventListener('touchend', function() {
@@ -82,16 +137,6 @@ function setupTouchEvents() {
             this.classList.remove('active-touch');
         });
     });
-    
-    // Fix for iOS 100vh issue
-    function setVH() {
-        let vh = window.innerHeight * 0.01;
-        document.documentElement.style.setProperty('--vh', `${vh}px`);
-    }
-    
-    setVH();
-    window.addEventListener('resize', setVH);
-    window.addEventListener('orientationchange', setVH);
 }
 
 // Load data from localStorage
@@ -121,7 +166,7 @@ function loadDataFromStorage() {
             const profileImage = document.getElementById('profileImage');
             if (profileImage) {
                 profileImage.innerHTML = `
-                    <img src="${savedProfile}" alt="Profile Picture">
+                    <img src="${savedProfile}" alt="Profile Picture" loading="lazy">
                     <p>Profile Picture</p>
                 `;
             }
@@ -165,19 +210,6 @@ function setupNavigation() {
             
             // Switch page
             switchPage(targetId);
-            
-            // Close mobile menu
-            const mainNav = document.getElementById('mainNav');
-            const mobileMenuBtn = document.getElementById('mobileMenu');
-            if (mainNav) {
-                mainNav.classList.remove('active');
-                if (mobileMenuBtn) {
-                    mobileMenuBtn.setAttribute('aria-expanded', 'false');
-                }
-            }
-            
-            // Add loading state
-            showLoadingState(targetId);
         });
     });
     
@@ -238,7 +270,9 @@ function switchPage(pageId) {
         });
         
         // Update URL without triggering hashchange
-        history.pushState(null, null, `#${pageId}`);
+        if (window.history && window.history.replaceState) {
+            history.replaceState(null, null, `#${pageId}`);
+        }
     }
 }
 
@@ -264,7 +298,7 @@ function loadPageData() {
                 break;
         }
         AppState.isLoading = false;
-    }, 300); // Short delay for perceived performance
+    }, 300);
 }
 
 // Setup gallery filters
@@ -362,11 +396,12 @@ function openModal(mediaItem, index, mediaArray) {
     // Show modal
     modal.style.display = 'block';
     document.body.classList.add('modal-open');
+    document.body.style.overflow = 'hidden';
     
     // Clear previous content
     if (modalImage) {
         modalImage.style.display = 'none';
-        modalImage.src = ''; // Clear src to prevent old image flashing
+        modalImage.src = '';
     }
     if (modalVideo) modalVideo.innerHTML = '';
     
@@ -374,7 +409,7 @@ function openModal(mediaItem, index, mediaArray) {
     if (modalTitle) modalTitle.textContent = 'Loading...';
     if (modalDescription) modalDescription.textContent = '';
     
-    // Load content with delay for better UX
+    // Load content
     setTimeout(() => {
         // Set content based on media type
         if (mediaItem.type === 'photo' || mediaItem.type === 'image') {
@@ -383,12 +418,7 @@ function openModal(mediaItem, index, mediaArray) {
                 modalImage.style.display = 'block';
                 modalImage.onerror = function() {
                     this.src = 'https://via.placeholder.com/800x600?text=Image+Not+Found';
-                    this.onerror = null; // Prevent infinite loop
-                };
-                
-                // Handle image load
-                modalImage.onload = function() {
-                    // Image loaded successfully
+                    this.onerror = null;
                 };
             }
         } else if (mediaItem.type === 'video') {
@@ -412,7 +442,7 @@ function openModal(mediaItem, index, mediaArray) {
                     }
                 } else {
                     modalVideo.innerHTML = `
-                        <video controls autoplay playsinline style="width:100%; max-height:60vh;">
+                        <video controls autoplay playsinline style="width:100%; max-height:50vh;">
                             <source src="${mediaItem.mediaUrl}" type="video/mp4">
                             Your browser does not support the video tag.
                         </video>
@@ -422,10 +452,10 @@ function openModal(mediaItem, index, mediaArray) {
         }
         
         // Set text content
-        if (modalTitle) modalTitle.textContent = mediaItem.title;
+        if (modalTitle) modalTitle.textContent = mediaItem.title || 'Untitled';
         if (modalDescription) modalDescription.textContent = mediaItem.description || '';
         if (modalDate) modalDate.textContent = formatDate(mediaItem.date);
-        if (modalType) modalType.textContent = mediaItem.type.charAt(0).toUpperCase() + mediaItem.type.slice(1);
+        if (modalType) modalType.textContent = mediaItem.type ? mediaItem.type.charAt(0).toUpperCase() + mediaItem.type.slice(1) : 'Media';
         
         // Show/hide navigation buttons
         const prevBtn = document.getElementById('modalPrev');
@@ -447,6 +477,7 @@ function closeModal() {
     if (modal) {
         modal.style.display = 'none';
         document.body.classList.remove('modal-open');
+        document.body.style.overflow = '';
         
         // Stop videos
         const modalVideo = document.getElementById('modalVideo');
@@ -455,7 +486,7 @@ function closeModal() {
             const iframe = modalVideo.querySelector('iframe');
             if (iframe) {
                 const src = iframe.src;
-                iframe.src = src.replace(/(autoplay=)\d/gi, '$10'); // Remove autoplay
+                iframe.src = src.replace(/(autoplay=)\d/gi, '$10');
             }
             
             // Stop HTML5 video
@@ -528,13 +559,10 @@ function generateMediaHTML(item, index = 0, context = 'home') {
     const isVideo = item.type === 'video';
     const isUpdate = item.type === 'update';
     
-    // Determine aspect ratio based on context
-    const aspectRatio = context === 'home' ? '16/9' : '1/1';
-    
     if (item.mediaUrl && !isUpdate) {
         if (isImage) {
             mediaHTML = `
-                <img src="${item.mediaUrl}" alt="${item.title}" 
+                <img src="${item.mediaUrl}" alt="${item.title || 'Image'}" 
                      loading="lazy"
                      onerror="this.src='https://via.placeholder.com/400x225?text=Image+Not+Found'">
             `;
@@ -544,7 +572,7 @@ function generateMediaHTML(item, index = 0, context = 'home') {
                 mediaHTML = `
                     <div class="video-preview">
                         <img src="https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg" 
-                             alt="${item.title}"
+                             alt="${item.title || 'Video'}"
                              loading="lazy"
                              onerror="this.src='https://via.placeholder.com/400x225?text=Video+Thumbnail'">
                         <div class="video-play-btn">
@@ -567,9 +595,9 @@ function generateMediaHTML(item, index = 0, context = 'home') {
         // For updates without media or as fallback
         const icon = isUpdate ? 'newspaper' : isImage ? 'image' : 'video';
         mediaHTML = `
-            <div class="placeholder-media" style="aspect-ratio: ${aspectRatio};">
+            <div class="placeholder-media">
                 <i class="fas fa-${icon}"></i>
-                <p>${item.type.charAt(0).toUpperCase() + item.type.slice(1)}</p>
+                <p>${item.type ? item.type.charAt(0).toUpperCase() + item.type.slice(1) : 'Post'}</p>
             </div>
         `;
     }
@@ -579,21 +607,18 @@ function generateMediaHTML(item, index = 0, context = 'home') {
     const infoClass = isVideo ? 'video-info' : isImage ? 'gallery-info' : 'post-info';
     const titleClass = isVideo ? 'video-title' : isImage ? 'gallery-title' : 'post-title';
     const descClass = isVideo ? 'video-description' : isImage ? 'gallery-description' : 'post-description';
-    const metaClass = isVideo ? 'video-meta' : isImage ? 'gallery-meta' : 'post-meta';
     const dateClass = isVideo ? 'video-date' : isImage ? 'gallery-date' : 'post-date';
     
     return `
-        <div class="${cardClass}" data-index="${index}" data-type="${item.type}" data-filter="${item.tags || 'all'}" role="button" tabindex="0" aria-label="View ${item.title}">
-            <div class="${mediaClass}" style="aspect-ratio: ${aspectRatio};">
+        <div class="${cardClass}" data-index="${index}" data-type="${item.type || 'photo'}" data-filter="${item.tags || 'all'}" role="button" tabindex="0" aria-label="View ${item.title || 'Item'}">
+            <div class="${mediaClass}">
                 ${mediaHTML}
             </div>
             <div class="${infoClass}">
-                ${!isImage && !isVideo ? `<span class="post-type ${item.type}">${item.type.charAt(0).toUpperCase() + item.type.slice(1)}</span>` : ''}
-                <h3 class="${titleClass}">${item.title}</h3>
+                ${!isImage && !isVideo ? `<span class="post-type ${item.type || 'update'}">${item.type ? item.type.charAt(0).toUpperCase() + item.type.slice(1) : 'Post'}</span>` : ''}
+                <h3 class="${titleClass}">${item.title || 'Untitled'}</h3>
                 <p class="${descClass}">${item.description || ''}</p>
-                <div class="${metaClass}">
-                    <span class="${dateClass}"><i class="far fa-calendar"></i> ${formatDate(item.date)}</span>
-                </div>
+                <div class="${dateClass}"><i class="far fa-calendar"></i> ${formatDate(item.date)}</div>
             </div>
         </div>
     `;
@@ -614,15 +639,6 @@ function addMediaClickEvents() {
                 handleMediaClick(this, e);
             }
         });
-        
-        // Touch events
-        card.addEventListener('touchstart', function(e) {
-            this.classList.add('card-touch');
-        }, { passive: true });
-        
-        card.addEventListener('touchend', function(e) {
-            this.classList.remove('card-touch');
-        }, { passive: true });
     });
 }
 
@@ -728,7 +744,6 @@ function loadVideos() {
 function extractYouTubeId(url) {
     if (!url) return null;
     
-    // Handle various YouTube URL formats
     const patterns = [
         /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/watch\?.*v=)([^#&?]{11})/,
         /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]{11}).*/
@@ -776,51 +791,17 @@ function formatDate(dateString) {
 
 // Handle offline/online status
 window.addEventListener('online', function() {
-    // Reload data when coming back online
     loadDataFromStorage();
     loadPageData();
 });
 
 window.addEventListener('offline', function() {
-    // Show offline indicator if needed
     console.log('App is offline');
 });
 
-// Prevent pull-to-refresh on mobile
-let lastTouchY = 0;
-const touchStartHandler = (e) => {
-    if (e.touches.length !== 1) return;
-    lastTouchY = e.touches[0].clientY;
-    
-    // If the user is at the top of the page, disable pull-to-refresh
-    if (window.scrollY === 0) {
-        e.preventDefault();
-    }
-};
-
-document.addEventListener('touchstart', touchStartHandler, { passive: false });
-
-// Add CSS for YouTube container
+// Add CSS for placeholder media
 const style = document.createElement('style');
 style.textContent = `
-    .youtube-container {
-        position: relative;
-        padding-bottom: 56.25%; /* 16:9 aspect ratio */
-        height: 0;
-        overflow: hidden;
-        max-width: 100%;
-        background: #000;
-    }
-    
-    .youtube-container iframe {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-    }
-    
     .placeholder-media {
         display: flex;
         flex-direction: column;
@@ -828,15 +809,25 @@ style.textContent = `
         justify-content: center;
         background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
         color: white;
+        height: 100%;
+        width: 100%;
     }
     
     .placeholder-media i {
-        font-size: 3rem;
-        margin-bottom: 1rem;
+        font-size: 40px;
+        margin-bottom: 12px;
     }
     
-    .card-touch {
-        transform: scale(0.98);
+    .video-preview {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+    
+    .video-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
     }
     
     .active-touch {
