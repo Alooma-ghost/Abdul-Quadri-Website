@@ -14,7 +14,8 @@ const AppState = {
     gallery: [],
     videos: [],
     currentModalIndex: -1,
-    currentFilter: 'all'
+    currentFilter: 'all',
+    isLoading: false
 };
 
 // Initialize the application
@@ -24,8 +25,26 @@ function initApp() {
     const mainNav = document.getElementById('mainNav');
     
     if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', function() {
+        mobileMenuBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
             mainNav.classList.toggle('active');
+            mobileMenuBtn.setAttribute('aria-expanded', mainNav.classList.contains('active'));
+        });
+        
+        // Close menu when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('nav') && !event.target.closest('.mobile-menu')) {
+                mainNav.classList.remove('active');
+                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            }
+        });
+        
+        // Close menu on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                mainNav.classList.remove('active');
+                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            }
         });
     }
     
@@ -38,48 +57,95 @@ function initApp() {
     // Modal functionality
     setupModal();
     
-    // Close mobile menu when clicking outside
-    document.addEventListener('click', function(event) {
-        if (mainNav && !event.target.closest('nav') && !event.target.closest('.mobile-menu')) {
-            mainNav.classList.remove('active');
-        }
-    });
-    
     // Load data from localStorage
     loadDataFromStorage();
+    
+    // Add touch event listeners for better mobile
+    setupTouchEvents();
+}
+
+// Setup touch events for better mobile experience
+function setupTouchEvents() {
+    // Prevent double tap zoom on buttons
+    const buttons = document.querySelectorAll('button, .btn, .nav-link, .filter-btn');
+    buttons.forEach(button => {
+        button.addEventListener('touchstart', function(e) {
+            // Add active state
+            this.classList.add('active-touch');
+            
+            // Prevent context menu on long press
+            e.preventDefault();
+        }, { passive: false });
+        
+        button.addEventListener('touchend', function() {
+            // Remove active state
+            this.classList.remove('active-touch');
+        });
+    });
+    
+    // Fix for iOS 100vh issue
+    function setVH() {
+        let vh = window.innerHeight * 0.01;
+        document.documentElement.style.setProperty('--vh', `${vh}px`);
+    }
+    
+    setVH();
+    window.addEventListener('resize', setVH);
+    window.addEventListener('orientationchange', setVH);
 }
 
 // Load data from localStorage
 function loadDataFromStorage() {
-    // Load posts
-    const savedPosts = localStorage.getItem('dosunmu_posts');
-    if (savedPosts) {
-        AppState.posts = JSON.parse(savedPosts).filter(post => post.published !== false);
+    try {
+        // Load posts
+        const savedPosts = localStorage.getItem('dosunmu_posts');
+        if (savedPosts) {
+            AppState.posts = JSON.parse(savedPosts).filter(post => post.published !== false);
+        }
+        
+        // Load gallery
+        const savedGallery = localStorage.getItem('dosunmu_gallery');
+        if (savedGallery) {
+            AppState.gallery = JSON.parse(savedGallery).filter(item => item.published !== false);
+        }
+        
+        // Load videos
+        const savedVideos = localStorage.getItem('dosunmu_videos');
+        if (savedVideos) {
+            AppState.videos = JSON.parse(savedVideos).filter(video => video.published !== false);
+        }
+        
+        // Load profile image
+        const savedProfile = localStorage.getItem('dosunmu_profile');
+        if (savedProfile) {
+            const profileImage = document.getElementById('profileImage');
+            if (profileImage) {
+                profileImage.innerHTML = `
+                    <img src="${savedProfile}" alt="Profile Picture">
+                    <p>Profile Picture</p>
+                `;
+            }
+        }
+    } catch (error) {
+        console.error('Error loading data from storage:', error);
+        showErrorState();
     }
-    
-    // Load gallery
-    const savedGallery = localStorage.getItem('dosunmu_gallery');
-    if (savedGallery) {
-        AppState.gallery = JSON.parse(savedGallery).filter(item => item.published !== false);
-    }
-    
-    // Load videos
-    const savedVideos = localStorage.getItem('dosunmu_videos');
-    if (savedVideos) {
-        AppState.videos = JSON.parse(savedVideos).filter(video => video.published !== false);
-    }
-    
-    // Load profile image
-    const savedProfile = localStorage.getItem('dosunmu_profile');
-    if (savedProfile) {
-        const profileImage = document.getElementById('profileImage');
-        if (profileImage) {
-            profileImage.innerHTML = `
-                <img src="${savedProfile}" alt="Profile Picture">
-                <p>Profile Picture</p>
+}
+
+function showErrorState() {
+    const containers = ['homePosts', 'galleryContainer', 'videosContainer'];
+    containers.forEach(containerId => {
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <h3>Error Loading Content</h3>
+                    <p>Please try refreshing the page</p>
+                </div>
             `;
         }
-    }
+    });
 }
 
 // Setup navigation
@@ -102,7 +168,16 @@ function setupNavigation() {
             
             // Close mobile menu
             const mainNav = document.getElementById('mainNav');
-            if (mainNav) mainNav.classList.remove('active');
+            const mobileMenuBtn = document.getElementById('mobileMenu');
+            if (mainNav) {
+                mainNav.classList.remove('active');
+                if (mobileMenuBtn) {
+                    mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                }
+            }
+            
+            // Add loading state
+            showLoadingState(targetId);
         });
     });
     
@@ -110,7 +185,34 @@ function setupNavigation() {
     window.addEventListener('hashchange', function() {
         const hash = window.location.hash.substring(1) || 'home';
         switchPage(hash);
+        showLoadingState(hash);
     });
+    
+    // Initial page load
+    const initialHash = window.location.hash.substring(1) || 'home';
+    switchPage(initialHash);
+}
+
+// Show loading state
+function showLoadingState(pageId) {
+    const containers = {
+        'home': 'homePosts',
+        'gallery': 'galleryContainer',
+        'videos': 'videosContainer'
+    };
+    
+    const containerId = containers[pageId];
+    if (containerId) {
+        const container = document.getElementById(containerId);
+        if (container) {
+            container.innerHTML = `
+                <div class="loading-${pageId}">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Loading ${pageId}...</p>
+                </div>
+            `;
+        }
+    }
 }
 
 // Switch between pages
@@ -130,23 +232,39 @@ function switchPage(pageId) {
         loadPageData();
         
         // Scroll to top
-        window.scrollTo(0, 0);
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+        
+        // Update URL without triggering hashchange
+        history.pushState(null, null, `#${pageId}`);
     }
 }
 
 // Load data for current page
 function loadPageData() {
-    switch(AppState.currentPage) {
-        case 'home':
-            loadHomePosts();
-            break;
-        case 'gallery':
-            loadGallery();
-            break;
-        case 'videos':
-            loadVideos();
-            break;
+    // Clear any existing timeouts
+    if (AppState.loadTimeout) {
+        clearTimeout(AppState.loadTimeout);
     }
+    
+    // Simulate loading delay for better UX
+    AppState.isLoading = true;
+    AppState.loadTimeout = setTimeout(() => {
+        switch(AppState.currentPage) {
+            case 'home':
+                loadHomePosts();
+                break;
+            case 'gallery':
+                loadGallery();
+                break;
+            case 'videos':
+                loadVideos();
+                break;
+        }
+        AppState.isLoading = false;
+    }, 300); // Short delay for perceived performance
 }
 
 // Setup gallery filters
@@ -195,6 +313,34 @@ function setupModal() {
         if (e.key === 'ArrowLeft') showPrevMedia();
         if (e.key === 'ArrowRight') showNextMedia();
     });
+    
+    // Handle mobile gestures for modal navigation
+    let touchStartX = 0;
+    let touchEndX = 0;
+    
+    modal.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    
+    modal.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+    }, { passive: true });
+    
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        const difference = touchStartX - touchEndX;
+        
+        if (Math.abs(difference) > swipeThreshold) {
+            if (difference > 0) {
+                // Swipe left - next
+                showNextMedia();
+            } else {
+                // Swipe right - previous
+                showPrevMedia();
+            }
+        }
+    }
 }
 
 // Open modal with media
@@ -215,65 +361,84 @@ function openModal(mediaItem, index, mediaArray) {
     
     // Show modal
     modal.style.display = 'block';
-    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
     
     // Clear previous content
-    if (modalImage) modalImage.style.display = 'none';
+    if (modalImage) {
+        modalImage.style.display = 'none';
+        modalImage.src = ''; // Clear src to prevent old image flashing
+    }
     if (modalVideo) modalVideo.innerHTML = '';
     
-    // Set content based on media type
-    if (mediaItem.type === 'photo' || mediaItem.type === 'image') {
-        if (modalImage) {
-            modalImage.src = mediaItem.mediaUrl;
-            modalImage.style.display = 'block';
-            modalImage.onerror = function() {
-                this.src = 'https://via.placeholder.com/800x600?text=Image+Not+Found';
-            };
-        }
-    } else if (mediaItem.type === 'video') {
-        if (modalVideo) {
-            const isYouTube = mediaItem.mediaUrl.includes('youtube') || mediaItem.mediaUrl.includes('youtu.be');
-            
-            if (isYouTube) {
-                const youtubeId = extractYouTubeId(mediaItem.mediaUrl);
-                if (youtubeId) {
+    // Show loading in modal
+    if (modalTitle) modalTitle.textContent = 'Loading...';
+    if (modalDescription) modalDescription.textContent = '';
+    
+    // Load content with delay for better UX
+    setTimeout(() => {
+        // Set content based on media type
+        if (mediaItem.type === 'photo' || mediaItem.type === 'image') {
+            if (modalImage) {
+                modalImage.src = mediaItem.mediaUrl;
+                modalImage.style.display = 'block';
+                modalImage.onerror = function() {
+                    this.src = 'https://via.placeholder.com/800x600?text=Image+Not+Found';
+                    this.onerror = null; // Prevent infinite loop
+                };
+                
+                // Handle image load
+                modalImage.onload = function() {
+                    // Image loaded successfully
+                };
+            }
+        } else if (mediaItem.type === 'video') {
+            if (modalVideo) {
+                const isYouTube = mediaItem.mediaUrl.includes('youtube') || mediaItem.mediaUrl.includes('youtu.be');
+                
+                if (isYouTube) {
+                    const youtubeId = extractYouTubeId(mediaItem.mediaUrl);
+                    if (youtubeId) {
+                        modalVideo.innerHTML = `
+                            <div class="youtube-container">
+                                <iframe 
+                                    src="https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0" 
+                                    frameborder="0" 
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                    allowfullscreen
+                                    loading="lazy">
+                                </iframe>
+                            </div>
+                        `;
+                    }
+                } else {
                     modalVideo.innerHTML = `
-                        <iframe 
-                            src="https://www.youtube.com/embed/${youtubeId}?autoplay=1" 
-                            frameborder="0" 
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                            allowfullscreen>
-                        </iframe>
+                        <video controls autoplay playsinline style="width:100%; max-height:60vh;">
+                            <source src="${mediaItem.mediaUrl}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
                     `;
                 }
-            } else {
-                modalVideo.innerHTML = `
-                    <video controls autoplay style="width:100%; max-height:60vh;">
-                        <source src="${mediaItem.mediaUrl}" type="video/mp4">
-                        Your browser does not support the video tag.
-                    </video>
-                `;
             }
         }
-    }
-    
-    // Set text content
-    if (modalTitle) modalTitle.textContent = mediaItem.title;
-    if (modalDescription) modalDescription.textContent = mediaItem.description || '';
-    if (modalDate) modalDate.textContent = formatDate(mediaItem.date);
-    if (modalType) modalType.textContent = mediaItem.type.charAt(0).toUpperCase() + mediaItem.type.slice(1);
-    
-    // Show/hide navigation buttons
-    const prevBtn = document.getElementById('modalPrev');
-    const nextBtn = document.getElementById('modalNext');
-    
-    if (mediaArray.length <= 1) {
-        if (prevBtn) prevBtn.style.display = 'none';
-        if (nextBtn) nextBtn.style.display = 'none';
-    } else {
-        if (prevBtn) prevBtn.style.display = 'flex';
-        if (nextBtn) nextBtn.style.display = 'flex';
-    }
+        
+        // Set text content
+        if (modalTitle) modalTitle.textContent = mediaItem.title;
+        if (modalDescription) modalDescription.textContent = mediaItem.description || '';
+        if (modalDate) modalDate.textContent = formatDate(mediaItem.date);
+        if (modalType) modalType.textContent = mediaItem.type.charAt(0).toUpperCase() + mediaItem.type.slice(1);
+        
+        // Show/hide navigation buttons
+        const prevBtn = document.getElementById('modalPrev');
+        const nextBtn = document.getElementById('modalNext');
+        
+        if (mediaArray.length <= 1) {
+            if (prevBtn) prevBtn.style.display = 'none';
+            if (nextBtn) nextBtn.style.display = 'none';
+        } else {
+            if (prevBtn) prevBtn.style.display = 'flex';
+            if (nextBtn) nextBtn.style.display = 'flex';
+        }
+    }, 100);
 }
 
 // Close modal
@@ -281,11 +446,27 @@ function closeModal() {
     const modal = document.getElementById('mediaModal');
     if (modal) {
         modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+        document.body.classList.remove('modal-open');
         
         // Stop videos
         const modalVideo = document.getElementById('modalVideo');
-        if (modalVideo) modalVideo.innerHTML = '';
+        if (modalVideo) {
+            // Stop YouTube iframe
+            const iframe = modalVideo.querySelector('iframe');
+            if (iframe) {
+                const src = iframe.src;
+                iframe.src = src.replace(/(autoplay=)\d/gi, '$10'); // Remove autoplay
+            }
+            
+            // Stop HTML5 video
+            const video = modalVideo.querySelector('video');
+            if (video) {
+                video.pause();
+                video.currentTime = 0;
+            }
+            
+            modalVideo.innerHTML = '';
+        }
     }
 }
 
@@ -331,7 +512,7 @@ function loadHomePosts() {
     let postsHTML = '';
     
     latestPosts.forEach((post, index) => {
-        postsHTML += generateMediaHTML(post, index);
+        postsHTML += generateMediaHTML(post, index, 'home');
     });
     
     homePostsContainer.innerHTML = postsHTML;
@@ -341,23 +522,31 @@ function loadHomePosts() {
 }
 
 // Generate media HTML
-function generateMediaHTML(item, index = 0) {
+function generateMediaHTML(item, index = 0, context = 'home') {
     let mediaHTML = '';
     const isImage = item.type === 'photo' || item.type === 'image';
     const isVideo = item.type === 'video';
+    const isUpdate = item.type === 'update';
     
-    if (item.mediaUrl) {
+    // Determine aspect ratio based on context
+    const aspectRatio = context === 'home' ? '16/9' : '1/1';
+    
+    if (item.mediaUrl && !isUpdate) {
         if (isImage) {
             mediaHTML = `
                 <img src="${item.mediaUrl}" alt="${item.title}" 
-                     onerror="this.src='https://via.placeholder.com/400x200?text=Image+Not+Found'">
+                     loading="lazy"
+                     onerror="this.src='https://via.placeholder.com/400x225?text=Image+Not+Found'">
             `;
         } else if (isVideo) {
             const youtubeId = extractYouTubeId(item.mediaUrl);
             if (youtubeId) {
                 mediaHTML = `
                     <div class="video-preview">
-                        <img src="https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg" alt="${item.title}">
+                        <img src="https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg" 
+                             alt="${item.title}"
+                             loading="lazy"
+                             onerror="this.src='https://via.placeholder.com/400x225?text=Video+Thumbnail'">
                         <div class="video-play-btn">
                             <i class="fas fa-play"></i>
                         </div>
@@ -365,7 +554,7 @@ function generateMediaHTML(item, index = 0) {
                 `;
             } else {
                 mediaHTML = `
-                    <video>
+                    <video preload="metadata">
                         <source src="${item.mediaUrl}" type="video/mp4">
                     </video>
                     <div class="video-play-btn">
@@ -373,26 +562,37 @@ function generateMediaHTML(item, index = 0) {
                     </div>
                 `;
             }
-        } else {
-            mediaHTML = `<div class="update-placeholder"><i class="fas fa-newspaper"></i></div>`;
         }
     } else {
-        mediaHTML = `<div class="placeholder-media"><i class="fas fa-newspaper"></i></div>`;
+        // For updates without media or as fallback
+        const icon = isUpdate ? 'newspaper' : isImage ? 'image' : 'video';
+        mediaHTML = `
+            <div class="placeholder-media" style="aspect-ratio: ${aspectRatio};">
+                <i class="fas fa-${icon}"></i>
+                <p>${item.type.charAt(0).toUpperCase() + item.type.slice(1)}</p>
+            </div>
+        `;
     }
     
     const cardClass = isVideo ? 'video-card' : isImage ? 'gallery-item' : 'post-card';
+    const mediaClass = isVideo ? 'video-media' : isImage ? 'gallery-media' : 'post-media';
+    const infoClass = isVideo ? 'video-info' : isImage ? 'gallery-info' : 'post-info';
+    const titleClass = isVideo ? 'video-title' : isImage ? 'gallery-title' : 'post-title';
+    const descClass = isVideo ? 'video-description' : isImage ? 'gallery-description' : 'post-description';
+    const metaClass = isVideo ? 'video-meta' : isImage ? 'gallery-meta' : 'post-meta';
+    const dateClass = isVideo ? 'video-date' : isImage ? 'gallery-date' : 'post-date';
     
     return `
-        <div class="${cardClass}" data-index="${index}" data-type="${item.type}" data-filter="${item.tags || 'all'}">
-            <div class="${isVideo ? 'video-media' : isImage ? 'gallery-media' : 'post-media'}">
+        <div class="${cardClass}" data-index="${index}" data-type="${item.type}" data-filter="${item.tags || 'all'}" role="button" tabindex="0" aria-label="View ${item.title}">
+            <div class="${mediaClass}" style="aspect-ratio: ${aspectRatio};">
                 ${mediaHTML}
             </div>
-            <div class="${isVideo ? 'video-info' : isImage ? 'gallery-info' : 'post-info'}">
+            <div class="${infoClass}">
                 ${!isImage && !isVideo ? `<span class="post-type ${item.type}">${item.type.charAt(0).toUpperCase() + item.type.slice(1)}</span>` : ''}
-                <h3 class="${isVideo ? 'video-title' : isImage ? 'gallery-title' : 'post-title'}">${item.title}</h3>
-                <p class="${isVideo ? 'video-description' : isImage ? 'gallery-description' : 'post-description'}">${item.description || ''}</p>
-                <div class="${isVideo ? 'video-meta' : isImage ? 'gallery-meta' : 'post-meta'}">
-                    <span class="${isVideo ? 'video-date' : isImage ? 'gallery-date' : 'post-date'}"><i class="far fa-calendar"></i> ${formatDate(item.date)}</span>
+                <h3 class="${titleClass}">${item.title}</h3>
+                <p class="${descClass}">${item.description || ''}</p>
+                <div class="${metaClass}">
+                    <span class="${dateClass}"><i class="far fa-calendar"></i> ${formatDate(item.date)}</span>
                 </div>
             </div>
         </div>
@@ -402,39 +602,61 @@ function generateMediaHTML(item, index = 0) {
 // Add click events to media items
 function addMediaClickEvents() {
     document.querySelectorAll('.post-card, .gallery-item, .video-card').forEach((card, index) => {
+        // Click event
         card.addEventListener('click', function(e) {
-            // Don't trigger if clicking on buttons or links
-            if (e.target.tagName === 'BUTTON' || e.target.closest('button') || 
-                e.target.tagName === 'A' || e.target.closest('a')) {
-                return;
-            }
-            
-            const type = this.dataset.type || 'photo';
-            const filter = this.dataset.filter || 'all';
-            
-            // Get the appropriate array based on context
-            let mediaArray, itemIndex;
-            
-            if (this.classList.contains('gallery-item')) {
-                mediaArray = AppState.gallery.filter(item => 
-                    AppState.currentFilter === 'all' || item.tags === AppState.currentFilter
-                );
-                itemIndex = Array.from(this.parentNode.children).indexOf(this);
-            } else if (this.classList.contains('video-card')) {
-                mediaArray = AppState.videos;
-                itemIndex = index;
-            } else {
-                mediaArray = AppState.posts.filter(post => post.type === type);
-                itemIndex = Array.from(this.parentNode.children).indexOf(this);
-            }
-            
-            // Get the media item
-            const mediaItem = mediaArray[itemIndex];
-            if (mediaItem) {
-                openModal(mediaItem, itemIndex, mediaArray);
+            handleMediaClick(this, e);
+        });
+        
+        // Keyboard navigation
+        card.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleMediaClick(this, e);
             }
         });
+        
+        // Touch events
+        card.addEventListener('touchstart', function(e) {
+            this.classList.add('card-touch');
+        }, { passive: true });
+        
+        card.addEventListener('touchend', function(e) {
+            this.classList.remove('card-touch');
+        }, { passive: true });
     });
+}
+
+function handleMediaClick(card, e) {
+    // Don't trigger if clicking on buttons or links
+    if (e.target.tagName === 'BUTTON' || e.target.closest('button') || 
+        e.target.tagName === 'A' || e.target.closest('a')) {
+        return;
+    }
+    
+    const type = card.dataset.type || 'photo';
+    const filter = card.dataset.filter || 'all';
+    
+    // Get the appropriate array based on context
+    let mediaArray, itemIndex;
+    
+    if (card.classList.contains('gallery-item')) {
+        mediaArray = AppState.gallery.filter(item => 
+            AppState.currentFilter === 'all' || item.tags === AppState.currentFilter
+        );
+        itemIndex = parseInt(card.dataset.index);
+    } else if (card.classList.contains('video-card')) {
+        mediaArray = AppState.videos;
+        itemIndex = parseInt(card.dataset.index);
+    } else {
+        mediaArray = AppState.posts.filter(post => post.type === type);
+        itemIndex = parseInt(card.dataset.index);
+    }
+    
+    // Get the media item
+    const mediaItem = mediaArray[itemIndex];
+    if (mediaItem) {
+        openModal(mediaItem, itemIndex, mediaArray);
+    }
 }
 
 // Load gallery
@@ -463,7 +685,7 @@ function loadGallery() {
     let galleryHTML = '';
     
     galleryItems.forEach((item, index) => {
-        galleryHTML += generateMediaHTML(item, index);
+        galleryHTML += generateMediaHTML(item, index, 'gallery');
     });
     
     galleryContainer.innerHTML = galleryHTML;
@@ -493,7 +715,7 @@ function loadVideos() {
     let videosHTML = '';
     
     AppState.videos.forEach((video, index) => {
-        videosHTML += generateMediaHTML(video, index);
+        videosHTML += generateMediaHTML(video, index, 'videos');
     });
     
     videosContainer.innerHTML = videosHTML;
@@ -506,27 +728,119 @@ function loadVideos() {
 function extractYouTubeId(url) {
     if (!url) return null;
     
-    const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[7].length === 11) ? match[7] : null;
+    // Handle various YouTube URL formats
+    const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/watch\?.*v=)([^#&?]{11})/,
+        /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]{11}).*/
+    ];
+    
+    for (const pattern of patterns) {
+        const match = url.match(pattern);
+        if (match && match[1]) {
+            return match[1];
+        }
+    }
+    
+    return null;
 }
 
 // Format date
 function formatDate(dateString) {
     if (!dateString) return 'Recently';
     
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now - date);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-    
-    return date.toLocaleDateString('en-US', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric' 
-    });
+    try {
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return 'Recently';
+        
+        const now = new Date();
+        const diffTime = Math.abs(now - date);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays === 0) return 'Today';
+        if (diffDays === 1) return 'Yesterday';
+        if (diffDays < 7) return `${diffDays} days ago`;
+        if (diffDays < 30) {
+            const weeks = Math.floor(diffDays / 7);
+            return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
+        }
+        
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    } catch (error) {
+        return 'Recently';
+    }
 }
+
+// Handle offline/online status
+window.addEventListener('online', function() {
+    // Reload data when coming back online
+    loadDataFromStorage();
+    loadPageData();
+});
+
+window.addEventListener('offline', function() {
+    // Show offline indicator if needed
+    console.log('App is offline');
+});
+
+// Prevent pull-to-refresh on mobile
+let lastTouchY = 0;
+const touchStartHandler = (e) => {
+    if (e.touches.length !== 1) return;
+    lastTouchY = e.touches[0].clientY;
+    
+    // If the user is at the top of the page, disable pull-to-refresh
+    if (window.scrollY === 0) {
+        e.preventDefault();
+    }
+};
+
+document.addEventListener('touchstart', touchStartHandler, { passive: false });
+
+// Add CSS for YouTube container
+const style = document.createElement('style');
+style.textContent = `
+    .youtube-container {
+        position: relative;
+        padding-bottom: 56.25%; /* 16:9 aspect ratio */
+        height: 0;
+        overflow: hidden;
+        max-width: 100%;
+        background: #000;
+    }
+    
+    .youtube-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    
+    .placeholder-media {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+        color: white;
+    }
+    
+    .placeholder-media i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .card-touch {
+        transform: scale(0.98);
+    }
+    
+    .active-touch {
+        opacity: 0.7;
+    }
+`;
+document.head.appendChild(style);

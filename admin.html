@@ -4,9 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - Dosunmu Abdulqadri</title>
-    <link rel="icon" href="images/quadri.jpeg">
     <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Additional mobile fixes */
+        input[type="file"] {
+            font-size: 16px !important; /* Prevents zoom on iOS */
+            min-height: 44px;
+        }
+        
+        select, textarea, input:not([type="file"]) {
+            font-size: 16px !important; /* Prevents zoom on iOS */
+            min-height: 44px;
+        }
+        
+        /* Better touch targets */
+        .touch-target {
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Fix for iOS modal */
+        body.modal-open {
+            position: fixed;
+            width: 100%;
+            overflow: hidden;
+        }
+    </style>
 </head>
 <body>
     <!-- Admin Login (shown by default) -->
@@ -21,27 +48,28 @@
             <form id="loginForm" class="login-form">
                 <div class="form-group">
                     <label for="username">Username</label>
-                    <input type="text" id="username" placeholder="Enter admin username" required>
+                    <input type="text" id="username" placeholder="Enter admin username" required autocomplete="username">
                 </div>
                 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Enter password" required>
+                    <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password">
                 </div>
                 
                 <div class="form-group">
-                    <label>
-                        <input type="checkbox" id="rememberMe"> Remember me
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="rememberMe"> 
+                        <span>Remember me</span>
                     </label>
                 </div>
                 
-                <button type="submit" class="btn btn-primary btn-block">
+                <button type="submit" class="btn btn-primary btn-block touch-target">
                     <i class="fas fa-sign-in-alt"></i> Login
                 </button>
                 
                 <div class="login-hint">
-                    <!-- <p>Default credentials: admin / password123</p>
-                    <p>You can change these in the admin.js file</p> -->
+                    <p>Default credentials: admin / password123</p>
+                    <p>You can change these in the admin settings</p>
                 </div>
             </form>
             
@@ -67,10 +95,10 @@
                 </div>
                 
                 <div class="admin-actions">
-                    <button id="logoutBtn" class="btn btn-outline">
+                    <button id="logoutBtn" class="btn btn-outline touch-target">
                         <i class="fas fa-sign-out-alt"></i> Logout
                     </button>
-                    <a href="../index.html" class="btn btn-secondary" target="_blank">
+                    <a href="../index.html" class="btn btn-secondary touch-target" target="_blank">
                         <i class="fas fa-eye"></i> View Website
                     </a>
                 </div>
@@ -81,12 +109,12 @@
         <nav class="admin-nav">
             <div class="container">
                 <ul class="admin-nav-links">
-                    <li><a href="#dashboard" class="admin-nav-link active" data-section="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
-                    <li><a href="#create-post" class="admin-nav-link" data-section="create-post"><i class="fas fa-plus-circle"></i> Create Post</a></li>
-                    <li><a href="#manage-posts" class="admin-nav-link" data-section="manage-posts"><i class="fas fa-newspaper"></i> Manage Posts</a></li>
-                    <li><a href="#manage-gallery" class="admin-nav-link" data-section="manage-gallery"><i class="fas fa-images"></i> Manage Gallery</a></li>
-                    <li><a href="#manage-videos" class="admin-nav-link" data-section="manage-videos"><i class="fas fa-video"></i> Manage Videos</a></li>
-                    <li><a href="#profile" class="admin-nav-link" data-section="profile"><i class="fas fa-user-cog"></i> Profile Settings</a></li>
+                    <li><a href="#dashboard" class="admin-nav-link active" data-section="dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
+                    <li><a href="#create-post" class="admin-nav-link" data-section="create-post"><i class="fas fa-plus-circle"></i> <span>Create Post</span></a></li>
+                    <li><a href="#manage-posts" class="admin-nav-link" data-section="manage-posts"><i class="fas fa-newspaper"></i> <span>Manage Posts</span></a></li>
+                    <li><a href="#manage-gallery" class="admin-nav-link" data-section="manage-gallery"><i class="fas fa-images"></i> <span>Manage Gallery</span></a></li>
+                    <li><a href="#manage-videos" class="admin-nav-link" data-section="manage-videos"><i class="fas fa-video"></i> <span>Manage Videos</span></a></li>
+                    <li><a href="#profile" class="admin-nav-link" data-section="profile"><i class="fas fa-user-cog"></i> <span>Profile Settings</span></a></li>
                 </ul>
             </div>
         </nav>
@@ -143,26 +171,29 @@
                     <div class="recent-activity">
                         <h3>Recent Activity</h3>
                         <div class="activity-list" id="activityList">
-                            <!-- Activity items will be loaded here -->
+                            <div class="loading-activity">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                <p>Loading activity...</p>
+                            </div>
                         </div>
                     </div>
                     
                     <div class="quick-actions">
                         <h3>Quick Actions</h3>
                         <div class="actions-grid">
-                            <button class="action-btn" data-section="create-post">
+                            <button class="action-btn touch-target" data-section="create-post">
                                 <i class="fas fa-plus"></i>
                                 <span>Create New Post</span>
                             </button>
-                            <button class="action-btn" data-section="manage-gallery">
+                            <button class="action-btn touch-target" data-section="manage-gallery">
                                 <i class="fas fa-upload"></i>
                                 <span>Upload to Gallery</span>
                             </button>
-                            <button class="action-btn" data-section="manage-videos">
+                            <button class="action-btn touch-target" data-section="manage-videos">
                                 <i class="fas fa-video"></i>
                                 <span>Add Video</span>
                             </button>
-                            <button class="action-btn" id="updateProfileBtn">
+                            <button class="action-btn touch-target" id="updateProfileBtn">
                                 <i class="fas fa-user-edit"></i>
                                 <span>Update Profile</span>
                             </button>
@@ -211,7 +242,7 @@
                         
                         <div class="form-group">
                             <label>Upload Media</label>
-                            <div class="upload-area" id="adminUploadArea">
+                            <div class="upload-area touch-target" id="adminUploadArea">
                                 <i class="fas fa-cloud-upload-alt"></i>
                                 <p>Drag & drop files here or click to browse</p>
                                 <small>Supports: JPG, PNG, GIF, MP4, WebM (Max: 10MB)</small>
@@ -220,11 +251,17 @@
                             <div class="upload-preview" id="adminUploadPreview">
                                 <!-- Upload preview will appear here -->
                             </div>
+                            <div class="upload-progress" id="uploadProgress" style="display: none;">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <span id="progressText">0%</span>
+                            </div>
                         </div>
                         
                         <div class="form-group" id="adminUrlInputGroup">
                             <label for="adminPostMedia">Or enter Media URL</label>
-                            <input type="url" id="adminPostMedia" placeholder="Paste image or video URL">
+                            <input type="url" id="adminPostMedia" placeholder="Paste image or video URL" inputmode="url">
                             <small class="form-hint">For YouTube videos, use the share URL. For images, use direct image links.</small>
                         </div>
                         
@@ -244,13 +281,13 @@
                         </div>
                         
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-primary">
+                            <button type="submit" class="btn btn-primary touch-target">
                                 <i class="fas fa-upload"></i> Publish Post
                             </button>
-                            <button type="button" id="adminPreviewBtn" class="btn btn-secondary">
+                            <button type="button" id="adminPreviewBtn" class="btn btn-secondary touch-target">
                                 <i class="fas fa-eye"></i> Preview
                             </button>
-                            <button type="reset" class="btn btn-outline">
+                            <button type="reset" class="btn btn-outline touch-target">
                                 <i class="fas fa-redo"></i> Clear Form
                             </button>
                         </div>
@@ -272,7 +309,7 @@
                 <div class="table-controls">
                     <div class="search-box">
                         <i class="fas fa-search"></i>
-                        <input type="text" id="postSearch" placeholder="Search posts...">
+                        <input type="text" id="postSearch" placeholder="Search posts..." inputmode="search">
                     </div>
                     
                     <div class="filter-controls">
@@ -288,21 +325,28 @@
                 </div>
                 
                 <div class="table-container">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Title</th>
-                                <th>Type</th>
-                                <th>Category</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="postsTableBody">
-                            <!-- Posts will be loaded here -->
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="postsTableBody">
+                                <tr>
+                                    <td colspan="6" class="loading-table">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        <p>Loading posts...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
                 
                 <div class="table-footer">
@@ -317,7 +361,7 @@
                 <h2 class="section-title">Manage Gallery</h2>
                 
                 <div class="gallery-actions">
-                    <button class="btn btn-primary" id="adminGalleryUploadBtn">
+                    <button class="btn btn-primary touch-target" id="adminGalleryUploadBtn">
                         <i class="fas fa-upload"></i> Upload Images
                     </button>
                     <input type="file" id="adminGalleryUpload" accept="image/*" multiple style="display: none;">
@@ -334,7 +378,10 @@
                 </div>
                 
                 <div class="gallery-manage-container" id="galleryManageContainer">
-                    <!-- Gallery items for management will be loaded here -->
+                    <div class="loading-gallery">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading gallery...</p>
+                    </div>
                 </div>
             </section>
 
@@ -343,18 +390,21 @@
                 <h2 class="section-title">Manage Videos</h2>
                 
                 <div class="videos-actions">
-                    <button class="btn btn-primary" id="adminVideosUploadBtn">
+                    <button class="btn btn-primary touch-target" id="adminVideosUploadBtn">
                         <i class="fas fa-upload"></i> Upload Video Files
                     </button>
                     <input type="file" id="adminVideosUpload" accept="video/*" multiple style="display: none;">
                     
-                    <button class="btn btn-secondary" id="addYoutubeVideoBtn">
+                    <button class="btn btn-secondary touch-target" id="addYoutubeVideoBtn">
                         <i class="fab fa-youtube"></i> Add YouTube Video
                     </button>
                 </div>
                 
                 <div class="videos-manage-container" id="videosManageContainer">
-                    <!-- Videos for management will be loaded here -->
+                    <div class="loading-videos">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading videos...</p>
+                    </div>
                 </div>
             </section>
 
@@ -370,11 +420,11 @@
                                 <i class="fas fa-user"></i>
                             </div>
                             <div class="profile-image-actions">
-                                <button class="btn btn-secondary" id="uploadProfileBtn">
+                                <button class="btn btn-secondary touch-target" id="uploadProfileBtn">
                                     <i class="fas fa-upload"></i> Upload New Photo
                                 </button>
                                 <input type="file" id="profileImageUpload" accept="image/*" style="display: none;">
-                                <button class="btn btn-outline" id="removeProfileBtn">
+                                <button class="btn btn-outline touch-target" id="removeProfileBtn">
                                     <i class="fas fa-trash"></i> Remove Photo
                                 </button>
                             </div>
@@ -423,7 +473,7 @@ I aspire to reach the highest levels of professional football and represent Nige
                             </div>
                             
                             <div class="form-actions">
-                                <button type="submit" class="btn btn-primary">
+                                <button type="submit" class="btn btn-primary touch-target">
                                     <i class="fas fa-save"></i> Save Changes
                                 </button>
                             </div>
@@ -435,21 +485,21 @@ I aspire to reach the highest levels of professional football and represent Nige
                         <form id="adminSettingsForm" class="admin-form">
                             <div class="form-group">
                                 <label for="adminUsername">Admin Username *</label>
-                                <input type="text" id="adminUsername" required>
+                                <input type="text" id="adminUsername" required autocomplete="username">
                             </div>
                             
                             <div class="form-group">
                                 <label for="adminPassword">Admin Password *</label>
-                                <input type="password" id="adminPassword" required>
+                                <input type="password" id="adminPassword" required autocomplete="new-password">
                             </div>
                             
                             <div class="form-group">
                                 <label for="confirmPassword">Confirm Password *</label>
-                                <input type="password" id="confirmPassword" required>
+                                <input type="password" id="confirmPassword" required autocomplete="new-password">
                             </div>
                             
                             <div class="form-actions">
-                                <button type="submit" class="btn btn-primary">
+                                <button type="submit" class="btn btn-primary touch-target">
                                     <i class="fas fa-key"></i> Update Credentials
                                 </button>
                             </div>
@@ -473,14 +523,14 @@ I aspire to reach the highest levels of professional football and represent Nige
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="modalConfirmTitle">Confirm Action</h3>
-                <span class="modal-close">&times;</span>
+                <button class="modal-close" aria-label="Close modal">&times;</button>
             </div>
             <div class="modal-body">
                 <p id="modalConfirmMessage">Are you sure you want to perform this action?</p>
             </div>
             <div class="modal-footer">
-                <button id="modalCancelBtn" class="btn btn-outline">Cancel</button>
-                <button id="modalConfirmBtn" class="btn btn-danger">Confirm</button>
+                <button id="modalCancelBtn" class="btn btn-outline touch-target">Cancel</button>
+                <button id="modalConfirmBtn" class="btn btn-danger touch-target">Confirm</button>
             </div>
         </div>
     </div>
@@ -493,7 +543,7 @@ I aspire to reach the highest levels of professional football and represent Nige
                 <strong class="toast-title"></strong>
                 <p class="toast-text"></p>
             </div>
-            <button class="toast-close">&times;</button>
+            <button class="toast-close touch-target" aria-label="Close notification">&times;</button>
         </div>
     </div>
 

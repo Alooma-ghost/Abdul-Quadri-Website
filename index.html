@@ -4,9 +4,26 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dosunmu Abdulqadri - Football Player</title>
-    <link rel="icon" href="images/quadri.jpeg">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Additional styles for better mobile experience */
+        input[type="file"] {
+            font-size: 16px !important; /* Prevents zoom on iOS */
+        }
+        
+        .touch-friendly {
+            min-height: 44px;
+            min-width: 44px;
+        }
+        
+        /* Fix for iOS modal */
+        .modal-open {
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+    </style>
 </head>
 <body>
     <!-- Header & Navigation -->
@@ -17,9 +34,9 @@
                 <h1>Dosunmu <span>Abdulqadri</span></h1>
             </div>
             
-            <div class="mobile-menu" id="mobileMenu">
+            <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">
                 <i class="fas fa-bars"></i>
-            </div>
+            </button>
             
             <nav id="mainNav">
                 <ul>
@@ -36,7 +53,7 @@
     <!-- Modal for viewing images/videos -->
     <div id="mediaModal" class="modal">
         <div class="modal-content">
-            <span class="modal-close">&times;</span>
+            <button class="modal-close" aria-label="Close modal">&times;</button>
             <div class="modal-body">
                 <img id="modalImage" src="" alt="Full size image">
                 <div id="modalVideo"></div>
@@ -50,8 +67,8 @@
                 </div>
             </div>
             <div class="modal-nav">
-                <button id="modalPrev" class="modal-nav-btn"><i class="fas fa-chevron-left"></i></button>
-                <button id="modalNext" class="modal-nav-btn"><i class="fas fa-chevron-right"></i></button>
+                <button id="modalPrev" class="modal-nav-btn" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                <button id="modalNext" class="modal-nav-btn" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
     </div>
@@ -113,6 +130,10 @@
                 <h2 class="section-title">Recent Updates</h2>
                 <div class="posts-container" id="homePosts">
                     <!-- Posts will be loaded here via JavaScript -->
+                    <div class="loading-posts">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading posts...</p>
+                    </div>
                 </div>
             </div>
         </section>
@@ -132,6 +153,10 @@
             
             <div class="gallery-container" id="galleryContainer">
                 <!-- Gallery items will be loaded here via JavaScript -->
+                <div class="loading-gallery">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Loading gallery...</p>
+                </div>
             </div>
         </section>
 
@@ -142,6 +167,10 @@
             
             <div class="videos-container" id="videosContainer">
                 <!-- Videos will be loaded here via JavaScript -->
+                <div class="loading-videos">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Loading videos...</p>
+                </div>
             </div>
         </section>
 
@@ -173,7 +202,7 @@
                     <div class="social-icon">
                         <i class="fab fa-tiktok"></i>
                     </div>
-                    <h3>TikTok</h3>
+                    <h3>Tiktok</h3>
                     <p>Join the conversation about Nigerian football and my career updates.</p>
                     <a href="www.tiktok.com/@ishola204" class="social-link" target="_blank">Follow @ishola204</a>
                 </div>
@@ -193,13 +222,13 @@
                     </div>
                     <h3>WhatsApp Updates</h3>
                     <p>Join my broadcast list for exclusive updates.</p>
-                    <a href="#" class="social-link" target="_blank">Join Broadcast List</a>
+                    <a href="https://wa.me/2347085691340" class="social-link" target="_blank">Join Broadcast List</a>
                 </div>
             </div>
             
             <div class="contact-info">
                 <h3>For Scouts & Club Inquiries</h3>
-                <p>Professional inquiries can be sent to: <strong>contact abdulquadiraremu28@gmail.com</strong></p>
+                <p>Professional inquiries can be sent to: <strong>abdulquadiraremu28@gmail.com</strong></p>
                 <p>Or call: <strong>+234 7085691340</strong> (Agent: Mr. Alamu Taoheed)</p>
             </div>
         </section>
@@ -229,7 +258,7 @@
                 <ul class="footer-links">
                     <li><i class="fas fa-map-marker-alt"></i> Ilorin, Kwara State, Nigeria</li>
                     <li><i class="fas fa-users"></i> Telu FC Iwo, Osun State</li>
-                    <li><i class="fas fa-envelope"></i> contact abdulquadiraremu28@gmail.com</li>
+                    <li><i class="fas fa-envelope"></i> contact@dosunmuabdulqadri.com</li>
                 </ul>
             </div>
         </div>
